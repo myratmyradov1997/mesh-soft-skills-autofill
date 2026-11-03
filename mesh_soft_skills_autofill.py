@@ -2,9 +2,9 @@
 """
 МЭШ — автозаполнение Soft Skills (консольная версия)
 ====================================================
-Сам находит учителя, учебный год, текущий период soft skills и все группы
-учителя по расписанию (уроки-замены не учитываются). Средний балл ученика
-считается по оценкам за текущий период по всем группам учителя.
+Ученикам считается средний балл по всем оценкам учителя с начала учебного
+года (01.09): у школ с триместрами в начале нового периода soft skills
+оценок за него ещё нет.
 
 Запуск:
   python3 mesh_soft_skills_autofill.py              # только показать, что будет выставлено
@@ -161,7 +161,10 @@ def collect(m, year, groups, log=print):
     for st in students.values():
         st["period"] = periods.get(st["period_id"])
 
-    # Оценки за период каждого ученика
+    # Оценки с начала учебного года по каждого ученика
+    # (год в МЭШ начинается 01.09; анкета привязана к текущему периоду, но
+    # средний балл берём по всем оценкам года — у школ с триместрами
+    # в начале нового периода soft skills оценок за него ещё нет).
     for g in groups:
         marks = m.get("/api/ej/core/teacher/v1/marks", group_ids=g["id"],
                       created_at_from=parse_date(year["begin_date"]).strftime("%d.%m.%Y"),
@@ -169,15 +172,13 @@ def collect(m, year, groups, log=print):
                       with_non_numeric_entries="false", per_page=5000, page=1)
         for mk in marks:
             st = by_profile.get(mk.get("student_profile_id"))
-            if not st or not st["period"]:
+            if not st:
                 continue
             try:
                 five = mk["values"][0]["grade"]["five"]
-                day = parse_date(mk.get("date") or mk["created_at"])
             except (KeyError, IndexError, TypeError, ValueError):
                 continue
-            p = st["period"]
-            if five and parse_date(p["begin_date"]) <= day <= parse_date(p["end_date"]):
+            if five:
                 st["marks"].append((float(five), mk.get("weight") or 1))
     for st in students.values():
         w = sum(x[1] for x in st["marks"])
@@ -240,7 +241,8 @@ def main():
     todo = [s for s in students.values() if s["period_id"] and (a.overwrite or not s["filled"])]
     no_period = sum(1 for s in students.values() if not s["period_id"])
     print(f"\nК выставлению: {len(todo)}; уже заполнено: {sum(s['filled'] for s in students.values())}; без периода: {no_period}")
-    print("Ответы: В — почти всегда, Ч — часто, Р — редко, ? — нет оценок за период (затрудняюсь ответить)")
+    print("Средний балл — по всем оценкам с начала учебного года.")
+    print("Ответы: В — почти всегда, Ч — часто, Р — редко, ? — нет оценок с начала года (затрудняюсь ответить)")
 
     ok = fail = 0
     if a.apply:

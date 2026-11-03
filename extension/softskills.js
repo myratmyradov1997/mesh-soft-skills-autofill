@@ -199,14 +199,13 @@
                 group_ids: g.id, created_at_from: ru(parseDate(year.begin_date)), created_at_to: ru(today),
                 with_non_numeric_entries: 'false', per_page: 5000, page: 1,
             });
+            // Средний балл — по всем оценкам с начала учебного года (01.09):
+            // у школ с триместрами в начале нового периода soft skills оценок за него нет.
             for (const mk of marks) {
                 const st = byProfile.get(mk.student_profile_id);
-                if (!st || !st.period) continue;
+                if (!st) continue;
                 const five = mk.values && mk.values[0] && mk.values[0].grade && mk.values[0].grade.five;
-                const day = parseDate(mk.date || mk.created_at);
-                if (five && day >= parseDate(st.period.begin_date) && day <= parseDate(st.period.end_date)) {
-                    st.marks.push([Number(five), mk.weight || 1]);
-                }
+                if (five) st.marks.push([Number(five), mk.weight || 1]);
             }
         });
         for (const st of students.values()) {
@@ -366,7 +365,8 @@
         frame(`${teacherName} · ${year.name} · период: ${periodNames.join(', ') || '—'}`,
             [el('div', { class: 'muted', style: 'margin-bottom:8px' },
                 `Ваши группы: ${groups.length}, учеников: ${students.length}. Анкета одна на ученика по всем вашим предметам. ` +
-                'Ответы: В — почти всегда, Ч — часто, Р — редко, ? — нет оценок за период. Слабых учеников оцениваем как троечников.'),
+                'Ответы: В — почти всегда, Ч — часто, Р — редко, ? — нет оценок с начала года. ' +
+                'Средний балл считается по всем оценкам с начала учебного года. Слабых учеников оцениваем как троечников.'),
              list],
             [el('label', { class: 'row muted' }, overwrite, 'Перезаписать уже заполненные анкеты'), goBtn]);
         refresh();

@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 // ==UserScript==
 // @name         МЭШ Автозаполнение Soft Skills
 // @namespace    https://github.com/myratmyradov1997/mesh-soft-skills-autofill
-// @version      3.0
-// @description  Выставляет soft skills всем ученикам учителя в МЭШ по среднему баллу
+// @version      3.1
+// @description  Выставляет soft skills всем ученикам учителя в МЭШ по среднему баллу с начала года
 // @match        https://school.mos.ru/*
 // @grant        none
 // @run-at       document-idle
